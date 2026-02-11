@@ -13,12 +13,18 @@ class ImageProcessor:
     def __init__(self, log_callback=None):
         self.log_callback = log_callback
         self.device = "cuda" if torch.cuda.is_available() else "cpu"
-        self.log(f"Using device: {self.device}")
         
-        self.log("Loading captioning model (this may take a while on first run)...")
+        if self.device == "cuda":
+            gpu_name = torch.cuda.get_device_name(0)
+            self.log(f"SUCCESS: Using NVIDIA GPU Acceleration ({gpu_name})")
+        else:
+            self.log("WARNING: NVIDIA GPU not detected by PyTorch. Falling back to CPU.")
+            self.log("TIP: Install the CUDA-enabled version of PyTorch for faster processing.")
+        
+        self.log("Loading AI models (this may take a while on first run)...")
         self.blip_processor = BlipProcessor.from_pretrained("Salesforce/blip-image-captioning-base")
         self.blip_model = BlipForConditionalGeneration.from_pretrained("Salesforce/blip-image-captioning-base").to(self.device)
-        self.log("Model loaded successfully.")
+        self.log("Models loaded successfully.")
 
     def log(self, message):
         if self.log_callback:
@@ -26,10 +32,12 @@ class ImageProcessor:
         print(message)
 
     def clean_caption(self, caption):
-        # Remove non-alphanumeric and replace spaces with hyphens
-        clean = re.sub(r'[^a-zA-Z0-9\s]', '', caption)
-        clean = clean.strip().lower().replace(' ', '-')
-        return clean if clean else "image"
+        # Remove non-alphanumeric and split into words
+        clean = re.sub(r'[^a-zA-Z0-9\s]', '', caption).strip().lower()
+        words = clean.split()
+        # Take only the first 3 words for the filename
+        short_name = '-'.join(words[:3])
+        return short_name if short_name else "image"
 
     def resize_if_needed(self, img):
         max_w, max_h = 1920, 1080
