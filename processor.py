@@ -18,8 +18,8 @@ class ImageProcessor:
             gpu_name = torch.cuda.get_device_name(0)
             self.log(f"SUCCESS: Using NVIDIA GPU Acceleration ({gpu_name})")
         else:
-            self.log("WARNING: NVIDIA GPU not detected by PyTorch. Falling back to CPU.")
-            self.log("TIP: Install the CUDA-enabled version of PyTorch for faster processing.")
+            self.log(f"WARNING: NVIDIA GPU not detected by PyTorch (v{torch.__version__}). Falling back to CPU.")
+            self.log("TIP: Ensure you are using the 'venv_cuda' environment and have the latest NVIDIA drivers.")
         
         self.log("Loading AI models (this may take a while on first run)...")
         self.blip_processor = BlipProcessor.from_pretrained("Salesforce/blip-image-captioning-base")

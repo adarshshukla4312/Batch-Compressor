@@ -1,7 +1,39 @@
-import flet as ft
 import os
+import sys
 import threading
-from processor import ImageProcessor
+import time
+import itertools
+
+def spinner_task(stop_event):
+    spinner = itertools.cycle(['|', '/', '-', '\\'])
+    while not stop_event.is_set():
+        sys.stdout.write(f"\r [~] Loading AI Components {next(spinner)} ")
+        sys.stdout.flush()
+        time.sleep(0.1)
+    sys.stdout.write("\r [+] AI Components Loaded!          \n")
+
+print("\n [>] Initializing Batch Compressor...")
+stop_loader = threading.Event()
+loader_thread = threading.Thread(target=spinner_task, args=(stop_loader,))
+loader_thread.start()
+
+try:
+    print("\n [>] SYSTEM DIAGNOSTICS:", flush=True)
+    print(f"     - Interpreter: {sys.executable}", flush=True)
+    import torch
+    cuda_val = torch.cuda.is_available()
+    print(f"     - Torch Version: {torch.__version__}", flush=True)
+    print(f"     - CUDA Available: {cuda_val}", flush=True)
+    if cuda_val:
+        print(f"     - GPU Name: {torch.cuda.get_device_name(0)}", flush=True)
+    
+    import flet as ft
+    from processor import ImageProcessor
+finally:
+    stop_loader.set()
+    loader_thread.join()
+
+print(" [>] Launching UI Interface...", flush=True)
 
 
 def main(page: ft.Page):
@@ -20,7 +52,7 @@ def main(page: ft.Page):
     log_area = ft.ListView(spacing=5, auto_scroll=True, height=200)
 
     def log(msg):
-        log_area.controls.append(ft.Text(f"> {msg}", size=12, color="#94A3B8"))
+        log_area.controls.append(ft.Text(f"> {msg}", size=12, color="#94A3B8", selectable=True))
         page.update()
 
     # FilePickers (Services in 0.80.x)
@@ -117,4 +149,5 @@ def main(page: ft.Page):
 
 
 if __name__ == "__main__":
+    # Modern Flet 0.80.x+ use .run() or just the target
     ft.app(target=main)
